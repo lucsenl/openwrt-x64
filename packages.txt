@@ -1,0 +1,7 @@
+# Additional packages for the Lenovo M93 Tiny / TP-Link UE300
+kmod-usb-net-rtl8152
+block-mount
+kmod-fs-ext4
+e2fsprogs
+parted
+lsblk
