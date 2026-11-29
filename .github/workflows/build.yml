@@ -14,13 +14,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install ImageBuilder dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc curl wget unzip python3 python3-setuptools rsync file zstd squashfs-tools fdisk
+          sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc curl wget unzip python3 python3-setuptools rsync file zstd squashfs-tools fdisk qemu-system-x86 ovmf
       - name: Build and validate firmware
         run: bash scripts/build.sh
       - name: Upload build diagnostics
@@ -48,7 +48,7 @@ jobs:
         with:
           name: openwrt-x86-64
           path: dist
-      - name: Publish tested userspace build as prerelease
+      - name: Publish validated UEFI build as prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -60,5 +60,5 @@ jobs:
           tag="v${OPENWRT_VERSION}-build.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
           gh release create "$tag" --repo "$GH_REPO" --target "$GITHUB_SHA" --prerelease \
             --title "OpenWrt ${OPENWRT_VERSION} x86/64 (build ${GITHUB_RUN_NUMBER})" \
-            --notes "SquashFS EFI com LuCI, TP-Link UE300 e extroot. Validação de ABI em chroot aprovada. Boot UEFI e montagem de extroot no hardware ainda não verificados. Confira SHA256SUMS e validation.log." \
+            --notes "SquashFS EFI com LuCI, TP-Link UE300, SQM e suporte ao Tailscale via gerenciador externo. Layout GPT, ABI e boot UEFI em QEMU validados. Control D e fl0w1nd serão preparados separadamente após o boot. Sem configurações privadas. Boot físico e extroot no Lenovo ainda não verificados. Confira SHA256SUMS e os logs." \
             ./*

@@ -5,3 +5,22 @@ kmod-fs-ext4
 e2fsprogs
 parted
 lsblk
+# Tailscale is managed externally by fl0w1nd, not the OpenWrt package.
+kmod-tun
+# SQM
+sqm-scripts
+luci-app-sqm
+kmod-sched-cake
+kmod-ifb
+iptables-nft
+iptables-mod-ipopt
+kmod-ipt-ipopt
+# Existing administration tools
+irqbalance
+curl
+ca-bundle
+ethtool
+iperf3
+nano
+openssh-sftp-server
+adb

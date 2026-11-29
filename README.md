@@ -5,7 +5,7 @@ Firmware personalizado para o Lenovo ThinkCentre M93 Tiny, com TP-Link UE300 (RT
 ## Downloads e automação
 
 - [Actions](https://github.com/lucsenl/openwrt-x64/actions): geração automática quando a configuração muda; também pode ser iniciada manualmente.
-- [Releases](https://github.com/lucsenl/openwrt-x64/releases): builds aprovados na validação de userspace, publicados como pré-releases até teste físico.
+- [Releases](https://github.com/lucsenl/openwrt-x64/releases): builds aprovados na validação de userspace, layout GPT e boot UEFI em QEMU, publicados como pré-releases até teste físico.
 - [openwrt.env](openwrt.env): versão e SHA-256 do ImageBuilder oficial. Ao atualizar a versão, atualize também o hash a partir do [repositório oficial](https://downloads.openwrt.org/releases/).
 
 A imagem atual é **generic-squashfs-combined-efi.img.gz** (SquashFS + overlay, boot EFI). A antiga imagem 25.12.4 EXT4 permanece no histórico e na raiz do repositório; não é o firmware gerado pelo workflow.
@@ -15,6 +15,14 @@ A imagem atual é **generic-squashfs-combined-efi.img.gz** (SquashFS + overlay, 
 Em junho de 2026, o block-mount do 25.12.4 falhava ao carregar libubus.so.20251202. O build agora verifica o SHA-256 do ImageBuilder, extrai o SquashFS da segunda partição da imagem final, confirma os pacotes instalados e executa o carregador musl e block info no chroot. Qualquer falha interrompe a publicação.
 
 A validação não substitui o boot real: não monta dispositivos do host no chroot e não comprova o funcionamento do extroot durante preinit. Os repositórios de pacotes de uma série estável podem mudar; o manifesto registra as versões efetivamente incluídas.
+
+## Migração de serviços
+
+A imagem inclui SQM e suas dependências, kmod-tun e utilitários de administração. O usuário optou por manter o gerenciador fl0w1nd para o Tailscale (sem pacote Tailscale concorrente na imagem) e instalar Control D 1.5.11 separadamente, após validação da origem e integridade. Nenhum estado, chave, credencial ou configuração privada é incluído no repositório.
+
+O CI compara a geometria GPT com a release anterior de SHA-256 fixado (já comparada com o SSD durante o diagnóstico), limita o SquashFS a 40 MiB, verifica o kernel esperado e a ABI de block, tc, iptables, curl e irqbalance, e testa a inicialização UEFI com QEMU em uma cópia descartável da imagem. O resultado não comprova a inicialização no Lenovo nem a montagem real do extroot.
+
+Para a migração remota do 24.10.7, é necessário repetir a comparação de partições e o sysupgrade -T no equipamento, validar o backup externo e desativar o extroot antigo na cópia de restauração. **Não use a opção -p**: no 24.10.7 ela desativa a preservação de partições. Não instale sem autorização explícita e sem avaliar a recuperação física.
 
 ## Testar sem alterar o SSD
 
