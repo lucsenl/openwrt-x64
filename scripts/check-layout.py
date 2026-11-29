@@ -26,6 +26,13 @@ def geometry(path):
 candidate, reference = map(geometry, sys.argv[1:3])
 print("Reference:", json.dumps(reference, sort_keys=True))
 print("Candidate:", json.dumps(candidate, sort_keys=True))
+# Physical disk geometry independently verified by the terminal agent.
+expected = {1: (512, 32768), 2: (33280, 212992), 128: (34, 478)}
+actual = {p["number"]: (p["start"], p["size"]) for p in candidate["partitions"]}
+if candidate["sector_size"] != 512 or actual != expected:
+    raise SystemExit("Candidate does not match verified disk geometry")
+if any(p["start"] + p["size"] > 246272 for p in candidate["partitions"]):
+    raise SystemExit("Candidate partition overlaps the existing extroot")
 if candidate != reference:
     raise SystemExit("GPT partition geometry changed; publishing blocked")
 p = next(p for p in candidate["partitions"] if p["number"] == 2)

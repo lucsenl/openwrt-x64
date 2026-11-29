@@ -60,13 +60,28 @@ sudo unsquashfs -no-progress -o "$offset" -d "$root" "$work/disk.img"
   done
   echo "Checking expected kernel package and ABI:"
   sudo chroot "$root" /usr/bin/apk list --installed kernel | grep -F '6.12.112~b4125196ecec75391093e1e2edeba490-r1'
+  echo "Checking external Tailscale manager prerequisites:"
+  for utility in wget iptables jsonfilter uci sha256sum tar crontab; do
+    sudo chroot "$root" /bin/sh -c 'command -v "$1"' sh "$utility"
+  done
+  sudo find "$root/lib/modules" -type f -name 'tun.ko*' -print | grep '/tun\.ko'
+  for forbidden in tailscale luci-app-tailscale-community; do
+    if sudo chroot "$root" /usr/bin/apk info -e "$forbidden"; then
+      echo "Conflicting package: $forbidden" >&2
+      exit 1
+    fi
+  done
+  if sudo chroot "$root" /bin/sh -c 'command -v tailscaled'; then
+    echo "Unexpected tailscaled binary" >&2
+    exit 1
+  fi
   echo "Checking binary dynamic linkage:"
   for bin_name in block tc iptables curl irqbalance; do
     bin_path="$(sudo chroot "$root" /bin/sh -c 'command -v "$1"' sh "$bin_name")"
-    resolved="$(sudo chroot "$root" /bin/readlink -f "$bin_path")"
+    resolved="$(sudo python3 "$repo/scripts/resolve-guest-path.py" "$root" "$bin_path")"
     echo "Checking $bin_name ($resolved)"
     sudo readelf -h "$root$resolved" >/dev/null
-    if sudo readelf -l "$root$resolved" | grep -q 'INTERP'; then
+    if sudo readelf -l "$root$resolved" | grep 'INTERP' >/dev/null; then
       sudo chroot "$root" /lib/ld-musl-x86_64.so.1 --list "$bin_path"
     else
       echo "Static ELF; no dynamic loader required"
