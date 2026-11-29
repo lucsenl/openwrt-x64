@@ -1,53 +1,40 @@
 # OpenWrt x86/64 — Lenovo M93 Tiny
 
-Firmware personalizado para o Lenovo ThinkCentre M93 Tiny, com TP-Link UE300 (RTL8153), LuCI e suporte a extroot. Usa o ImageBuilder oficial do OpenWrt, com pacotes padrão do perfil generic, mais LuCI e os adicionais de [packages.txt](packages.txt).
+Firmware personalizado (não oficial) para Lenovo ThinkCentre M93 Tiny, com TP-Link UE300, LuCI, SquashFS/EFI, SQM e suporte a extroot. Usa o ImageBuilder oficial, pacotes padrão do perfil generic e os adicionais de [packages.txt](packages.txt).
 
-## Downloads e automação
+## Firmware validado no hardware
 
-- [Actions](https://github.com/lucsenl/openwrt-x64/actions): geração automática quando a configuração muda; também pode ser iniciada manualmente.
-- [Releases](https://github.com/lucsenl/openwrt-x64/releases): builds aprovados na validação de userspace, layout GPT e boot UEFI em QEMU, publicados como pré-releases até teste físico.
-- [openwrt.env](openwrt.env): versão e SHA-256 do ImageBuilder oficial. Ao atualizar a versão, atualize também o hash a partir do [repositório oficial](https://downloads.openwrt.org/releases/).
+**OpenWrt 25.12.6 · kernel 6.12.112 · x86/64 · SquashFS Combined EFI**
 
-A imagem atual é **generic-squashfs-combined-efi.img.gz** (SquashFS + overlay, boot EFI). A antiga imagem 25.12.4 EXT4 permanece no histórico e na raiz do repositório; não é o firmware gerado pelo workflow.
+- [Release validada](https://github.com/lucsenl/openwrt-x64/releases/tag/v25.12.6-build.46289654527.1)
+- [Baixar imagem](https://github.com/lucsenl/openwrt-x64/releases/download/v25.12.6-build.46289654527.1/openwrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz)
+- [Notas de validação e migração](docs/release-v25.12.6.md)
+- [SHA256SUMS](https://github.com/lucsenl/openwrt-x64/releases/download/v25.12.6-build.46289654527.1/SHA256SUMS)
 
-## Validação
+SHA-256 da imagem: `8a92de7353a63f13f54c058b6cc2e1fceb9a65ba56aac3b742c120b565cef6e9`.
 
-Em junho de 2026, o block-mount do 25.12.4 falhava ao carregar libubus.so.20251202. O build agora verifica o SHA-256 do ImageBuilder, extrai o SquashFS da segunda partição da imagem final, confirma os pacotes instalados e executa o carregador musl e block info no chroot. Qualquer falha interrompe a publicação.
+A antiga imagem 25.12.4 EXT4 permanece na raiz do repositório apenas como histórico; não é a imagem validada.
 
-A validação não substitui o boot real: não monta dispositivos do host no chroot e não comprova o funcionamento do extroot durante preinit. Os repositórios de pacotes de uma série estável podem mudar; o manifesto registra as versões efetivamente incluídas.
+## Resultados
 
-## Migração de serviços
+O problema de incompatibilidade entre block-mount e libubus observado na 25.12.4 foi resolvido nesta imagem. A migração da 24.10.7 foi validada em um Lenovo M93 Tiny: boot UEFI, LAN/SSH/LuCI, WAN PPPoE via UE300, firewall, DHCP e extroot em EXT4. Após a instalação, Control D 1.5.11 e Tailscale 1.104.7 (via fl0w1nd) foram restaurados separadamente. O proprietário testou o Exit Node com sucesso. O SQM/CAKE está ativo; acesso real à LAN pelo subnet router e desempenho sob carga ainda não foram testados.
 
-A imagem inclui SQM e suas dependências, kmod-tun e utilitários de administração. O usuário optou por manter o gerenciador fl0w1nd para o Tailscale (sem pacote Tailscale concorrente na imagem) e instalar Control D 1.5.11 separadamente, após validação da origem e integridade. Nenhum estado, chave, credencial ou configuração privada é incluído no repositório.
+O CI verifica integridade, layout GPT, limite do SquashFS, kernel, pacotes, ABI, block info, dependências do fl0w1nd e boot UEFI em QEMU. Novos builds continuam sendo pré-releases até validação física. O teste realizado em uma unidade não garante compatibilidade universal.
 
-O CI compara a geometria GPT com a release anterior de SHA-256 fixado (já comparada com o SSD durante o diagnóstico), limita o SquashFS a 40 MiB, verifica o kernel esperado e a ABI de block, tc, iptables, curl e irqbalance, e testa a inicialização UEFI com QEMU em uma cópia descartável da imagem. O resultado não comprova a inicialização no Lenovo nem a montagem real do extroot.
+## Atualizações e recuperação
 
-Para a migração remota do 24.10.7, é necessário repetir a comparação de partições e o sysupgrade -T no equipamento, validar o backup externo e desativar o extroot antigo na cópia de restauração. **Não use a opção -p**: no 24.10.7 ela desativa a preservação de partições. Não instale sem autorização explícita e sem avaliar a recuperação física.
+Antes de migrar, leia as [notas de migração](docs/release-v25.12.6.md). Preserve backups externos e um plano de recuperação física. Em 24.10.7 x86, não use `sysupgrade -p` para preservar partições: essa opção desativa a preservação. Confirme que a imagem e o disco têm geometria compatível, valide `sysupgrade -T` e desative o extroot antigo na cópia de restauração. Nunca misture overlays de versões distintas. O backup precisa caber na partição de boot. Control D e Tailscale/fl0w1nd são instalados separadamente, com origem e integridade verificadas; nenhuma configuração privada é incorporada.
 
-## Testar sem alterar o SSD
+## Automação e build local
 
-1. Baixe a imagem SquashFS EFI e SHA256SUMS da release. Confirme o hash da imagem (ou baixe todos os assets e execute sha256sum -c SHA256SUMS).
-2. Grave a imagem descompactada em um pendrive confirmado e inicialize em UEFI. A gravação apaga o pendrive.
-3. No OpenWrt iniciado pelo USB, execute:
+- [GitHub Actions](https://github.com/lucsenl/openwrt-x64/actions)
+- [Releases](https://github.com/lucsenl/openwrt-x64/releases)
+- [openwrt.env](openwrt.env) fixa a versão e o SHA-256 do ImageBuilder oficial.
 
-```sh
-cat /etc/openwrt_release
-apk list --installed | grep -E 'libubus|block-mount|fstools'
-block info
-lsblk
-df -h /overlay /
-```
-
-4. Só depois de verificar o funcionamento de block, faça backup do SSD e planeje a instalação e a configuração de extroot. A montagem real deve ser confirmada após reboot: /overlay deve apontar para a partição extroot e / deve mostrar a mesma capacidade.
-
-Não use comandos destrutivos de particionamento ou formatação no SSD sem conferir o dispositivo e fazer backup.
-
-## Build local
-
-Em Linux x86_64 (ex.: LMDE), instale os pré-requisitos listados no workflow e execute:
+Em Linux x86_64, instale as dependências do workflow, incluindo QEMU/OVMF, e execute:
 
 ```sh
 bash scripts/build.sh
 ```
 
-O diretório dist/ deve estar vazio. A extração do SquashFS e o teste em chroot usam sudo. O build não grava em discos físicos.
+O diretório dist/ deve estar vazio. A extração e o chroot usam sudo; o teste virtual usa uma cópia descartável da imagem. O build não grava discos físicos. As versões dos feeds podem mudar; consulte o manifesto de cada release.

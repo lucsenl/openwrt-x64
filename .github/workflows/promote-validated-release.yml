@@ -1,0 +1,33 @@
+name: Promote hardware-validated 25.12.6 release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/promote-validated-release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    if: github.repository == 'lucsenl/openwrt-x64' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact validated release and update metadata only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v25.12.6-build.46289654527.1
+          EXPECTED_DIGEST: sha256:8a92de7353a63f13f54c058b6cc2e1fceb9a65ba56aac3b742c120b565cef6e9
+          EXPECTED_TARGET: e888728e5341ef02524f7d4e10a352c5ecda27a7
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e --arg digest "$EXPECTED_DIGEST" --arg target "$EXPECTED_TARGET" '
+            .id == 462530993 and .draft == false and .target_commitish == $target and
+            ([.assets[] | select(.name == "openwrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz" and .digest == $digest and .size == 14373958)] | length == 1)
+          '
+          gh release edit "$TAG" --repo "$GH_REPO" --prerelease=false --latest --title "OpenWrt 25.12.6 x86/64 — validado no Lenovo M93 Tiny" --notes-file docs/release-v25.12.6.md
+          gh api "repos/$GH_REPO/releases/tags/$TAG" | jq -e '.prerelease == false and .draft == false'
