@@ -48,7 +48,7 @@ sudo unsquashfs -no-progress -o "$offset" -d "$root" "$work/disk.img"
 {
   echo "Checking requested packages inside final image:"
   for pkg in luci "${packages[@]}"; do
-    sudo chroot "$root" /sbin/apk info -e "$pkg"
+    sudo chroot "$root" /usr/bin/apk info -e "$pkg"
     printf 'OK: %s\n' "$pkg"
   done
   echo "Checking /sbin/block dynamic linkage:"
